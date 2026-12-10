@@ -95,7 +95,7 @@ class CloudEdgeMeariConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(email.lower())
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=f"CloudEdge / Meari ({email})",
+                    title=f"CZEview ({email})",
                     data={
                         CONF_EMAIL: email,
                         CONF_PASSWORD: password,

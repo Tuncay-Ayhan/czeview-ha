@@ -30,8 +30,8 @@ class CloudEdgeMeariEntity(Entity):
         self._entry = entry
         self._attr_device_info = {
             "identifiers": {(DOMAIN, coordinator.device_uuid)},
-            "name": f"CloudEdge / Meari {coordinator.device_name}",
-            "manufacturer": "CloudEdge / Meari",
+            "name": f"CZEview {coordinator.device_name}",
+            "manufacturer": "CZEview",
             "model": coordinator.device_model,
         }
         self._unsub_update: Any = None

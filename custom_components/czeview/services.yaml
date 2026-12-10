@@ -1,6 +1,6 @@
 ptz:
   name: PTZ Control
-  description: Control PTZ (Pan-Tilt-Zoom) movement on a CloudEdge / Meari camera.
+  description: Control PTZ (Pan-Tilt-Zoom) movement on a CZEview camera.
   target:
     entity:
       integration: czeview

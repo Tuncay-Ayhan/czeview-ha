@@ -1,4 +1,4 @@
-"""Camera platform for CloudEdge / Meari integration."""
+"""Camera platform for CZEview integration."""
 
 from __future__ import annotations
 

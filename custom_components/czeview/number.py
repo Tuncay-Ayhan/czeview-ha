@@ -1,4 +1,4 @@
-"""Number platform for CloudEdge / Meari — motion timeout."""
+"""Number platform for CZEview — motion timeout."""
 
 from __future__ import annotations
 

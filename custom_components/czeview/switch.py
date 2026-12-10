@@ -1,4 +1,4 @@
-"""Switch platform for CloudEdge / Meari — wake on motion and charging mode toggles."""
+"""Switch platform for CZEview — wake on motion and charging mode toggles."""
 
 from __future__ import annotations
 
