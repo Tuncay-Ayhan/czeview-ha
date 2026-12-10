@@ -5,12 +5,17 @@
 
 A Home Assistant custom integration for the **CZEview** app and its Wi-Fi
 cameras (Android package `com.czeview.net`). Sign in with your CZEview account
-and your cameras show up in Home Assistant. This integration is only for
-CZEview: it is not meant for CloudEdge, Arenti or other camera apps, and it
-has its own domain (`czeview`).
+and your cameras show up in Home Assistant.
 
-> ⚠️ **Unofficial.** Not affiliated with CZEview or any camera brand or
-> reseller. Cloud APIs can change without notice.
+**Good to know:** CZEview is built on the **Meari** cloud platform, the same
+platform behind apps such as **CloudEdge**, CloudPlus, ANRAN, Arenti, ieGeek and
+others. If your camera works with one of those apps, or you found this by
+searching for Meari or CloudEdge, check which app you actually use: this
+integration is for the **CZEview** app only and has its own domain (`czeview`).
+For the other apps, see
+[Ha-CloudEdge-Meari](https://github.com/ajeanney/Ha-CloudEdge-Meari).
+
+> ⚠️ **Unofficial.** Not affiliated with CZEview, Meari or any reseller. Cloud APIs can change without notice.
 
 ## Status
 
@@ -60,14 +65,13 @@ For per-camera options and troubleshooting, see the documentation of the
 original project, which applies here as well (the domain is `czeview` instead
 of `cloudplus`).
 
-## Background, credits and license
+## Credits and license
 
-CZEview's cloud service is built on the Meari platform, which is why this
-integration could be based on the open-source
+Based on the open-source
 [Ha-CloudEdge-Meari](https://github.com/ajeanney/Ha-CloudEdge-Meari) project by
-Anthony Jeanney. That project supports several other apps; this repository
-adds a CZEview profile, uses its own domain so both can be installed side by
-side, and only ever talks to CZEview. Don't add the same camera to both.
+Anthony Jeanney. That project supports several Meari-based apps; this repository
+adds a CZEview profile and uses its own domain, so both can be installed side
+by side. Don't add the same camera to both.
 
 MIT license, Copyright (c) 2026 Anthony Jeanney for the original work.
 See [LICENSE](LICENSE).
