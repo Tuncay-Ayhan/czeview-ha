@@ -35,11 +35,13 @@ problems.
 
 ## Installation
 
-### HACS
+### Home Assistant Marketplace / HACS
 
-1. HACS → three-dot menu → **Custom repositories**.
-2. Add `https://github.com/Tuncay-Ayhan/czeview-ha`, category **Integration**.
-3. Install **CZEview** and restart Home Assistant.
+1. Home Assistant 2026.11 or newer: **Settings → Marketplace**. Older versions:
+   **HACS → Integrations**.
+2. Three-dot menu → **Custom repositories**.
+3. Add `https://github.com/Tuncay-Ayhan/czeview-ha`, category **Integration**.
+4. Install **CZEview** and restart Home Assistant.
 
 ### Manual
 
@@ -92,11 +94,13 @@ domein (`czeview`), zodat het naast het origineel kan bestaan.
 Getest met een **ZY-BM6**: inloggen en live beeld werken.
 Andere modellen zullen waarschijnlijk werken, maar zijn niet getest.
 
-### Installatie via HACS
+### Installatie via de Marketplace / HACS
 
-1. HACS → menu rechtsboven → **Aangepaste repositories**.
-2. Voeg `https://github.com/Tuncay-Ayhan/czeview-ha` toe, categorie **Integratie**.
-3. Installeer **CZEview** en herstart Home Assistant.
+1. Home Assistant 2026.11 of nieuwer: **Instellingen → Marketplace**. Oudere
+   versies: **HACS → Integraties**.
+2. Menu rechtsboven → **Aangepaste repositories**.
+3. Voeg `https://github.com/Tuncay-Ayhan/czeview-ha` toe, categorie **Integratie**.
+4. Installeer **CZEview** en herstart Home Assistant.
 
 ### Instellen
 
