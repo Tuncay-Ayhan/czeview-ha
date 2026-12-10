@@ -50,7 +50,6 @@ Copy [`custom_components/czeview`](custom_components/czeview) to
 
 1. **Settings → Devices & services → Add integration → CZEview**.
 2. Enter email, password, country code (e.g. `NL`) and phone code (e.g. `31`).
-3. Keep the app profile on **CZEview**.
 
 > 💡 **Use a second account for Home Assistant.** Only one live stream (and one
 > motion connection) per account is possible at the same time. Create a second

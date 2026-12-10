@@ -1,4 +1,4 @@
-"""Config flow for CloudEdge / Meari integration."""
+"""Config flow for the CZEview integration."""
 
 from __future__ import annotations
 
@@ -13,11 +13,8 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.helpers import selector
 
 from .const import (
-    APP_PROFILE_NAMES,
-    APP_PROFILES,
     CONF_APP_PROFILE,
     CONF_COUNTRY_CODE,
     CONF_EMAIL,
@@ -43,27 +40,12 @@ def _clean_optional_text(raw: Any) -> str:
     return "" if raw is None else str(raw).strip()
 
 
-def _app_profile_selector() -> selector.SelectSelector:
-    return selector.SelectSelector(
-        selector.SelectSelectorConfig(
-            options=[
-                selector.SelectOptionDict(value=p, label=APP_PROFILE_NAMES[p])
-                for p in APP_PROFILES
-            ],
-            mode=selector.SelectSelectorMode.DROPDOWN,
-        )
-    )
-
-
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_EMAIL): str,
         vol.Required(CONF_PASSWORD): str,
         vol.Optional(CONF_COUNTRY_CODE, default=DEFAULT_COUNTRY_CODE): str,
         vol.Optional(CONF_PHONE_CODE, default=DEFAULT_PHONE_CODE): str,
-        vol.Optional(
-            CONF_APP_PROFILE, default=DEFAULT_APP_PROFILE
-        ): _app_profile_selector(),
     }
 )
 
@@ -268,9 +250,6 @@ class CloudEdgeMeariOptionsFlow(OptionsFlow):
                     vol.Optional(CONF_PASSWORD): str,
                     vol.Optional(CONF_COUNTRY_CODE, default=country_code): str,
                     vol.Optional(CONF_PHONE_CODE, default=phone_code): str,
-                    vol.Optional(
-                        CONF_APP_PROFILE, default=app_profile
-                    ): _app_profile_selector(),
                 }
             ),
         )
