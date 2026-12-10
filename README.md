@@ -3,15 +3,14 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A Home Assistant custom integration for **CZEview** Wi-Fi cameras (Android package
-`com.czeview.net`). CZEview cameras run on the Meari cloud platform, so this
-integration is based on the excellent
-[Ha-CloudEdge-Meari](https://github.com/ajeanney/Ha-CloudEdge-Meari) project by
-Anthony Jeanney (MIT license), with a CZEview app profile added and its own
-domain (`czeview`) so it can live next to the original integration.
+A Home Assistant custom integration for the **CZEview** app and its Wi-Fi
+cameras (Android package `com.czeview.net`). Sign in with your CZEview account
+and your cameras show up in Home Assistant. This integration is only for
+CZEview: it is not meant for CloudEdge, Arenti or other camera apps, and it
+has its own domain (`czeview`).
 
-> ⚠️ **Unofficial.** Not affiliated with CZEview, Meari or any reseller. Cloud
-> APIs can change without notice.
+> ⚠️ **Unofficial.** Not affiliated with CZEview or any camera brand or
+> reseller. Cloud APIs can change without notice.
 
 ## Status
 
@@ -61,13 +60,14 @@ For per-camera options and troubleshooting, see the documentation of the
 original project, which applies here as well (the domain is `czeview` instead
 of `cloudplus`).
 
-## Next to the original integration
+## Background, credits and license
 
-You can install this next to the original integration; they use different
-domains. Don't add the same camera to both at the same time.
+CZEview's cloud service is built on the Meari platform, which is why this
+integration could be based on the open-source
+[Ha-CloudEdge-Meari](https://github.com/ajeanney/Ha-CloudEdge-Meari) project by
+Anthony Jeanney. That project supports several other apps; this repository
+adds a CZEview profile, uses its own domain so both can be installed side by
+side, and only ever talks to CZEview. Don't add the same camera to both.
 
-## Credits and license
-
-MIT license. Based on
-[ajeanney/Ha-CloudEdge-Meari](https://github.com/ajeanney/Ha-CloudEdge-Meari),
-Copyright (c) 2026 Anthony Jeanney. See [LICENSE](LICENSE).
+MIT license, Copyright (c) 2026 Anthony Jeanney for the original work.
+See [LICENSE](LICENSE).
