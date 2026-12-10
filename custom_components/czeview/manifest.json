@@ -1,0 +1,12 @@
+{
+  "domain": "czeview",
+  "name": "CZEview",
+  "version": "0.4.0",
+  "documentation": "https://github.com/Tuncay-Ayhan/czeview-ha",
+  "issue_tracker": "https://github.com/Tuncay-Ayhan/czeview-ha/issues",
+  "codeowners": ["@Tuncay-Ayhan"],
+  "config_flow": true,
+  "dependencies": [],
+  "iot_class": "cloud_push",
+  "requirements": ["pycryptodome>=3.19.0", "paho-mqtt>=1.6.0"]
+}
