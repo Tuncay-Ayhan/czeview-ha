@@ -35,6 +35,20 @@ problems.
 - Camera settings as Home Assistant entities (LED, PIR, siren, day/night, ...)
 - PTZ via the `czeview.ptz` service for cameras that support it
 
+## Screenshots
+
+### Integration and devices
+
+![CZEview integration overview showing the configured cameras and entities](images/integration-overview.png)
+
+### Camera controls and activity
+
+![Camera controls and recent activity in Home Assistant](images/camera-controls-activity.png)
+
+### Camera controls and sensors
+
+![Camera controls and sensor entities in Home Assistant](images/camera-controls-sensors.png)
+
 ## Installation
 
 ### Home Assistant Marketplace / HACS
