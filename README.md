@@ -37,17 +37,19 @@ problems.
 
 ## Screenshots
 
+Click any preview to open the full-size screenshot.
+
 ### Integration and devices
 
-![CZEview integration overview showing the configured cameras and entities](images/integration-overview.png)
+[![CZEview integration overview (click to enlarge)](https://raw.githubusercontent.com/Tuncay-Ayhan/czeview-ha/main/images/integration-overview-thumb.png)](https://raw.githubusercontent.com/Tuncay-Ayhan/czeview-ha/main/images/integration-overview.png)
 
 ### Camera controls and activity
 
-![Camera controls and recent activity in Home Assistant](images/camera-controls-activity.png)
+[![Camera controls and recent activity (click to enlarge)](https://raw.githubusercontent.com/Tuncay-Ayhan/czeview-ha/main/images/camera-controls-activity-thumb.png)](https://raw.githubusercontent.com/Tuncay-Ayhan/czeview-ha/main/images/camera-controls-activity.png)
 
 ### Camera controls and sensors
 
-![Camera controls and sensor entities in Home Assistant](images/camera-controls-sensors.png)
+[![Camera controls and sensors (click to enlarge)](https://raw.githubusercontent.com/Tuncay-Ayhan/czeview-ha/main/images/camera-controls-sensors-thumb.png)](https://raw.githubusercontent.com/Tuncay-Ayhan/czeview-ha/main/images/camera-controls-sensors.png)
 
 ## Installation
 
