@@ -17,6 +17,13 @@
         "data": {
           "selected_camera": "Camera"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate CZEview",
+        "description": "CZEview rejected the password for {email}. Enter the current password to continue.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -26,7 +33,9 @@
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "All cameras on this account are already configured."
+      "already_configured": "All cameras on this account are already configured.",
+      "reauth_successful": "Reauthentication was successful.",
+      "unknown": "An unexpected error occurred."
     }
   },
   "options": {

@@ -11,10 +11,13 @@ from homeassistant.config_entries import (
     SOURCE_IMPORT,
 )
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
+    ACCOUNT_ENTRY_ID,
+    API_CLIENTS,
     CONF_APP_PROFILE,
     CONF_COUNTRY_CODE,
     CONF_DEVICE_ID,
@@ -31,14 +34,12 @@ from .const import (
     PTZ_DIRECTIONS,
 )
 from .coordinator import CloudEdgeMeariCoordinator
-from .api import MeariApiClient, build_api_client
+from .api import MeariApiClient, MeariAuthError, build_api_client
 
 _LOGGER = logging.getLogger(__name__)
 
-ACCOUNT_ENTRY_ID = "account_entry_id"
 DISABLED_BY_ACCOUNT = "disabled_by_account"
 SUPPRESS_CAMERA_RECREATE = "_suppress_camera_recreate"
-API_CLIENTS = "_api_clients"
 
 PLATFORMS = [
     "camera",
@@ -273,9 +274,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         api = _account_api(hass, entry.data)
         try:
             await hass.async_add_executor_job(api.relogin)
-        except (OSError, ValueError, KeyError, RuntimeError):
-            _LOGGER.exception("Account entry %s failed to login", entry.title)
-            return False
+        except MeariAuthError as exc:
+            # Home Assistant starts the reauth flow for this entry.
+            raise ConfigEntryAuthFailed(
+                f"Login for {entry.title} was rejected"
+            ) from exc
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            raise ConfigEntryNotReady(
+                f"Account entry {entry.title} could not log in: {exc}"
+            ) from exc
 
         hass.data[DOMAIN][entry.entry_id] = {"type": "account"}
         await _restore_account_managed_camera_entries(hass, entry)
@@ -336,7 +343,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     video_password = str(entry.options.get(CONF_VIDEO_PASSWORD) or "").strip()
 
     api = _account_api(hass, entry.data)
-    await hass.async_add_executor_job(api.relogin)
+    try:
+        await hass.async_add_executor_job(api.relogin)
+    except MeariAuthError as exc:
+        # The credentials live in the account entry, so reauthenticate that
+        # one. Retrying setup is harmless: a rejected client does not call the
+        # cloud again until the password has been updated.
+        account_entry.async_start_reauth(hass)
+        raise ConfigEntryNotReady(
+            f"Login for {entry.title} was rejected; waiting for reauthentication"
+        ) from exc
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        raise ConfigEntryNotReady(
+            f"Camera entry {entry.title} could not log in: {exc}"
+        ) from exc
 
     coord = CloudEdgeMeariCoordinator(
         hass,

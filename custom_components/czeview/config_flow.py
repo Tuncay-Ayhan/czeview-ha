@@ -13,8 +13,16 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .const import (
+    ACCOUNT_ENTRY_ID,
+    API_CLIENTS,
     CONF_APP_PROFILE,
     CONF_COUNTRY_CODE,
     CONF_EMAIL,
@@ -40,14 +48,39 @@ def _clean_optional_text(raw: Any) -> str:
     return "" if raw is None else str(raw).strip()
 
 
+# Secrets are asked for with a password field, so the UI never shows them.
+PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_EMAIL): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
         vol.Optional(CONF_COUNTRY_CODE, default=DEFAULT_COUNTRY_CODE): str,
         vol.Optional(CONF_PHONE_CODE, default=DEFAULT_PHONE_CODE): str,
     }
 )
+
+
+def _propagate_credentials(
+    hass: HomeAssistant, account_entry: ConfigEntry, new_data: dict[str, Any]
+) -> None:
+    """Copy updated account credentials to every camera entry and reload them."""
+    for cam_entry in hass.config_entries.async_entries(DOMAIN):
+        if cam_entry.data.get(ACCOUNT_ENTRY_ID) != account_entry.entry_id:
+            continue
+        # Fetch fresh entry from registry to ensure options are up-to-date
+        fresh_cam = hass.config_entries.async_get_entry(cam_entry.entry_id)
+        if fresh_cam is None:
+            continue
+        cam_data = dict(fresh_cam.data)
+        cam_data[CONF_PASSWORD] = new_data[CONF_PASSWORD]
+        cam_data[CONF_COUNTRY_CODE] = new_data[CONF_COUNTRY_CODE]
+        cam_data[CONF_PHONE_CODE] = new_data[CONF_PHONE_CODE]
+        cam_data[CONF_APP_PROFILE] = new_data[CONF_APP_PROFILE]
+        hass.config_entries.async_update_entry(
+            fresh_cam, data=cam_data, options=dict(fresh_cam.options)
+        )
+        hass.async_create_task(hass.config_entries.async_reload(fresh_cam.entry_id))
 
 
 class CloudEdgeMeariConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -107,6 +140,63 @@ class CloudEdgeMeariConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user", data_schema=STEP_USER_DATA_SCHEMA, errors=errors
+        )
+
+    async def async_step_reauth(
+        self, entry_data: dict[str, Any]
+    ) -> ConfigFlowResult:
+        """Start reauthentication after the cloud rejected the password."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the new password of the account."""
+        entry = self._get_reauth_entry()
+        if CONF_SN_NUM in entry.data:
+            # A camera entry was sent here: the credentials live in its account.
+            account = self.hass.config_entries.async_get_entry(
+                entry.data.get(ACCOUNT_ENTRY_ID, "")
+            )
+            if account is None:
+                return self.async_abort(reason="unknown")
+            entry = account
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            password = user_input[CONF_PASSWORD]
+            email = entry.data[CONF_EMAIL]
+            client = build_api_client(
+                email,
+                password,
+                entry.data.get(CONF_COUNTRY_CODE, DEFAULT_COUNTRY_CODE),
+                entry.data.get(CONF_PHONE_CODE, DEFAULT_PHONE_CODE),
+                entry.data.get(CONF_APP_PROFILE, DEFAULT_APP_PROFILE),
+            )
+            try:
+                await self.hass.async_add_executor_job(client.login)
+            except PermissionError:
+                errors["base"] = "invalid_auth"
+            except (ConnectionError, OSError):
+                errors["base"] = "cannot_connect"
+            except (RuntimeError, ValueError, KeyError):
+                _LOGGER.exception("Unexpected exception during reauthentication")
+                errors["base"] = "unknown"
+            else:
+                # Forget the shared clients of this account: one of them may
+                # still be marked as rejected and would refuse to log in.
+                clients = self.hass.data.get(DOMAIN, {}).get(API_CLIENTS, {})
+                for key in [k for k in clients if k[0] == email]:
+                    clients.pop(key)
+                new_data = {**entry.data, CONF_PASSWORD: password}
+                _propagate_credentials(self.hass, entry, new_data)
+                return self.async_update_reload_and_abort(entry, data=new_data)
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR}),
+            description_placeholders={"email": entry.data[CONF_EMAIL]},
+            errors=errors,
         )
 
     async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
@@ -174,7 +264,7 @@ class CloudEdgeMeariOptionsFlow(OptionsFlow):
                 {
                     vol.Optional(
                         CONF_VIDEO_PASSWORD, default=current_video_password
-                    ): str,
+                    ): PASSWORD_SELECTOR,
                 }
             ),
         )
@@ -217,25 +307,7 @@ class CloudEdgeMeariOptionsFlow(OptionsFlow):
             )
 
             # Propagate updated credentials to all child camera entries.
-            account_entry_id = self._config_entry.entry_id
-            for cam_entry in self.hass.config_entries.async_entries(DOMAIN):
-                if cam_entry.data.get("account_entry_id") != account_entry_id:
-                    continue
-                # Fetch fresh entry from registry to ensure options are up-to-date
-                fresh_cam = self.hass.config_entries.async_get_entry(cam_entry.entry_id)
-                if fresh_cam is None:
-                    continue
-                cam_data = dict(fresh_cam.data)
-                cam_data[CONF_PASSWORD] = new_data[CONF_PASSWORD]
-                cam_data[CONF_COUNTRY_CODE] = new_data[CONF_COUNTRY_CODE]
-                cam_data[CONF_PHONE_CODE] = new_data[CONF_PHONE_CODE]
-                cam_data[CONF_APP_PROFILE] = new_data[CONF_APP_PROFILE]
-                self.hass.config_entries.async_update_entry(
-                    fresh_cam, data=cam_data, options=dict(fresh_cam.options)
-                )
-                self.hass.async_create_task(
-                    self.hass.config_entries.async_reload(fresh_cam.entry_id)
-                )
+            _propagate_credentials(self.hass, self._config_entry, new_data)
 
             await self.hass.config_entries.async_reload(self._config_entry.entry_id)
             # Preserve any existing options on the account entry.
@@ -247,7 +319,7 @@ class CloudEdgeMeariOptionsFlow(OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(CONF_PASSWORD): str,
+                    vol.Optional(CONF_PASSWORD): PASSWORD_SELECTOR,
                     vol.Optional(CONF_COUNTRY_CODE, default=country_code): str,
                     vol.Optional(CONF_PHONE_CODE, default=phone_code): str,
                 }

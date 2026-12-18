@@ -245,6 +245,10 @@ def _region_code(*hints: str | None) -> str:
 # ---------------------------------------------------------------------------
 
 
+class MeariAuthError(PermissionError):
+    """The cloud rejected the account credentials (wrong or changed password)."""
+
+
 class MeariApiClient:
     """HTTP API client for CloudEdge / Meari."""
 
@@ -269,6 +273,9 @@ class MeariApiClient:
         self.session.headers.update({"User-Agent": USER_AGENT})
         self._request_lock = threading.RLock()
         self._logged_in_at: float | None = None
+        # Set when the cloud rejects the credentials. relogin() then fails at
+        # once instead of asking the cloud again with the same password.
+        self._auth_failed = False
 
         self.api_server: str = ""
         self.user_id: Optional[int] = None
@@ -493,7 +500,12 @@ class MeariApiClient:
         with self._request_lock:
             self._select_profile(self.app_profile)
             self._redirect()
-            self._do_login()
+            try:
+                self._do_login()
+            except MeariAuthError:
+                self._auth_failed = True
+                raise
+            self._auth_failed = False
             self._get_iot_config()
             self._get_devices()
             self._logged_in_at = time.monotonic()
@@ -501,6 +513,10 @@ class MeariApiClient:
     def relogin(self) -> None:
         """Log in, unless another user of this client just did."""
         with self._request_lock:
+            if self._auth_failed:
+                raise MeariAuthError(
+                    "Login was rejected earlier; update the account password"
+                )
             if (
                 self._logged_in_at is not None
                 and time.monotonic() - self._logged_in_at < RELOGIN_COALESCE_S
@@ -604,8 +620,8 @@ class MeariApiClient:
             last_msg = str(data.get("resultMsg") or "")
 
         if last_msg:
-            raise PermissionError(f"Login failed: {last_code} ({last_msg})")
-        raise PermissionError(f"Login failed: {last_code}")
+            raise MeariAuthError(f"Login failed: {last_code} ({last_msg})")
+        raise MeariAuthError(f"Login failed: {last_code}")
 
     def _get_iot_config(self) -> None:
         data = self._get("/v2/app/config/pf/init", {"iotType": "4"})

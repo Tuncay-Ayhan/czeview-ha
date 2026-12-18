@@ -105,3 +105,13 @@ ALARM_TYPE_NAMES = {
     39: "Fire",
     41: "Cat meow",
 }
+
+# Config-entry / hass.data keys shared between the integration modules.
+ACCOUNT_ENTRY_ID = "account_entry_id"
+API_CLIENTS = "_api_clients"
+
+# Retry pacing for a camera session that keeps failing (network errors).
+WATCH_RETRY_MIN_S = 2.0
+WATCH_RETRY_MAX_S = 300.0
+# A session that lasted this long counts as healthy and resets the back-off.
+WATCH_STABLE_S = 60.0

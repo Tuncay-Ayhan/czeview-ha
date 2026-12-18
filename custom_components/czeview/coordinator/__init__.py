@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 import subprocess
 import threading
 import time
@@ -11,13 +12,17 @@ from typing import Any, Callable, TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
 
-from ..api import MeariApiClient
+from ..api import MeariApiClient, MeariAuthError
 from ..const import (
+    ACCOUNT_ENTRY_ID,
     CONF_STREAM_HOST_MODE,
     CONF_STREAM_QUALITY,
     DEFAULT_MOTION_TIMEOUT,
     DOMAIN,
     STREAM_HOST_MODES,
+    WATCH_RETRY_MAX_S,
+    WATCH_RETRY_MIN_S,
+    WATCH_STABLE_S,
 )
 from ..p2p_streamer import (
     ADAPTIVE_STREAM_ID,
@@ -240,7 +245,10 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
         self._stream_server.stop()
 
     def _watch_loop(self) -> None:
+        retry_s = WATCH_RETRY_MIN_S
         while self._running:
+            session_started = time.monotonic()
+            auth_rejected = False
             try:
                 api = self._account_api
                 api.relogin()
@@ -254,6 +262,16 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
                     self._stop_motion_listener()
                     self._stop_streamer(join_timeout=4)
                     self._api = None
+            except MeariAuthError as exc:
+                # Wrong or changed password: asking again with the same
+                # credentials can only get the account locked.
+                _LOGGER.error(
+                    "Login for %s was rejected, so retrying is stopped until the "
+                    "account password is updated: %s",
+                    self._device_name,
+                    exc,
+                )
+                auth_rejected = True
             except (OSError, RuntimeError, ValueError, KeyError) as exc:
                 _LOGGER.warning("Coordinator session loop failed: %s", exc)
             except Exception:  # pylint: disable=broad-exception-caught
@@ -265,8 +283,47 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
             self._set_motion(False)
             self._set_camera_awake(False)
             self._fire_update()
-            if self._running:
-                time.sleep(2)
+            if auth_rejected:
+                self._request_reauth()
+                return
+            if not self._running:
+                return
+            if time.monotonic() - session_started >= WATCH_STABLE_S:
+                retry_s = WATCH_RETRY_MIN_S
+            self._sleep_while_running(retry_s * random.uniform(0.8, 1.2))
+            retry_s = min(retry_s * 2, WATCH_RETRY_MAX_S)
+
+    def _sleep_while_running(self, seconds: float) -> None:
+        """Sleep, but wake up promptly when the coordinator is stopped."""
+        deadline = time.monotonic() + seconds
+        while self._running:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return
+            time.sleep(min(0.5, remaining))
+
+    def _request_reauth(self) -> None:
+        """Ask Home Assistant to start the reauthentication flow.
+
+        The account entry holds the credentials, so that is the entry to
+        reauthenticate; Home Assistant ignores a second request while one is open.
+        """
+        entry = self._entry
+        if entry is None:
+            return
+        hass = self.hass
+
+        def _start() -> None:
+            account_id = entry.data.get(ACCOUNT_ENTRY_ID)
+            account_entry = (
+                hass.config_entries.async_get_entry(account_id) if account_id else None
+            )
+            (account_entry or entry).async_start_reauth(hass)
+
+        try:
+            hass.loop.call_soon_threadsafe(_start)
+        except RuntimeError:
+            _LOGGER.debug("Could not request reauthentication: event loop closed")
 
     def _session_loop(self) -> None:
         self._poll_status()
