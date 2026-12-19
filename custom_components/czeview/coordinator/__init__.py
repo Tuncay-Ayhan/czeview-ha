@@ -15,6 +15,8 @@ from homeassistant.core import HomeAssistant
 from ..api import MeariApiClient, MeariAuthError
 from ..const import (
     ACCOUNT_ENTRY_ID,
+    CONF_MOTION_TIMEOUT,
+    CONF_MOTION_WAKE,
     CONF_STREAM_HOST_MODE,
     CONF_STREAM_QUALITY,
     DEFAULT_MOTION_TIMEOUT,
@@ -43,7 +45,7 @@ from ..p2p_streamer.codecs import (
     uses_arrival_timed_mux,
     uses_timestamp_timed_mux,
 )
-from .iot import parse_capabilities
+from .iot import parse_capabilities, status_poll_interval
 from .motion import MotionEventListener
 from .ffmpeg_util import video_to_jpeg
 from .muxer import CameraFrameInterval, FfmpegMuxer
@@ -63,7 +65,6 @@ IDLE_FRAME_RETRY_MAX_S = 180.0
 IDLE_GRAB_WAKE_RETRY_S = 8.0
 IDLE_GRAB_STREAM_RETRY_S = 1.5
 BATTERY_POLL_INTERVAL = 300.0
-STATUS_POLL_INTERVAL = 300.0
 LIVE_VIDEO_STALL_RESTART_S = 12.0
 LIVE_STARTUP_STALL_RESTART_S = 25.0
 LIVE_VIDEO_MIN_INTERVAL = 1.0 / 30.0
@@ -132,9 +133,11 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
         self._motion_type = ""
         self._motion_detected = False
         self._last_motion_time = 0.0
-        self._motion_wake_enabled = True
-        self._motion_timeout = DEFAULT_MOTION_TIMEOUT
-        host_mode = entry.options.get(CONF_STREAM_HOST_MODE) if entry else None
+        options = entry.options if entry else {}
+        self._motion_wake_enabled = bool(options.get(CONF_MOTION_WAKE, True))
+        self._motion_timeout = int(options.get(CONF_MOTION_TIMEOUT, DEFAULT_MOTION_TIMEOUT))
+        self._status_poll_interval = status_poll_interval(options)
+        host_mode = options.get(CONF_STREAM_HOST_MODE)
         self._stream_host_mode = host_mode if host_mode in STREAM_HOST_MODES else "ip"
         self._initial_frame_grab = bool(initial_frame_grab)
         self._initial_grab_timeout = max(30.0, float(initial_grab_timeout))
@@ -346,7 +349,7 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
             if self._snap_housekeeping(now - last_battery_poll >= BATTERY_POLL_INTERVAL):
                 self._poll_battery()
                 last_battery_poll = now
-            if now - last_status_poll >= STATUS_POLL_INTERVAL:
+            if now - last_status_poll >= self._status_poll_interval:
                 self._poll_status()
                 last_status_poll = now
 
@@ -394,15 +397,12 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
                 self._stop_streamer(join_timeout=2)
                 self._muxer.stop()
                 self._stream_server.reset_bootstrap()
-            if now - last_status_poll >= STATUS_POLL_INTERVAL:
+            if now - last_status_poll >= self._status_poll_interval:
                 self._poll_status()
                 last_status_poll = now
             self._consume_wake_event()
-            should_stream = (
-                self._stream_server.client_count > 0
-                or time.monotonic() < self._live_deadline
-            )
-            if not should_stream:
+            self._track_motion(now)
+            if not self._ipc_stream_wanted(time.monotonic()):
                 self._stop_streamer(join_timeout=2)
                 self._muxer.stop()
                 time.sleep(1)
@@ -422,6 +422,15 @@ class CloudEdgeMeariCoordinator(CoordinatorStateMixin):
             worker.join(timeout=1)
             if not worker.is_alive() and self._stream_thread is worker:
                 self._stream_thread = None
+
+    def _ipc_stream_wanted(self, now: float) -> bool:
+        """A mains camera streams for a viewer, a wake, or a card asking for stills."""
+        return (
+            self._stream_server.client_count > 0
+            or now < self._live_deadline
+            # Without this the still is never taken, or stays at the last viewer's frame.
+            or now < self._snapshot_requested_until
+        )
 
     def _run_initial_frame_grab(self) -> bool:
         self._set_camera_awake(True)

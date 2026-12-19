@@ -1,6 +1,6 @@
-# CZEview — Home Assistant integration
+# CZEview - Home Assistant integration
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A Home Assistant custom integration for the **CZEview** app and its Wi-Fi
@@ -32,8 +32,15 @@ problems.
   camera sleeps
 - Motion / person / pet / package alerts via MQTT
 - Wake control for battery cameras
+- Sound alerts (for example baby cry or noise) are reported separately from
+  motion, so motion automations do not fire on crying
 - Camera settings as Home Assistant entities (LED, PIR, siren, day/night, ...)
+- Settings such as Motion Timeout and Wake on Motion are remembered across restarts
+- A camera's entities show as unavailable while the camera is offline
+- Per-camera options: stream video password and status poll interval
 - PTZ via the `czeview.ptz` service for cameras that support it
+- If your password is rejected, Home Assistant asks you to sign in again
+  (reauthentication) instead of retrying in the background
 
 ## Screenshots
 
@@ -53,13 +60,23 @@ Click any preview to open the full-size screenshot.
 
 ## Installation
 
-### Home Assistant Marketplace / HACS
+### HACS / Home Assistant Marketplace (recommended)
 
-1. Home Assistant 2026.11 or newer: **Settings → Marketplace**. Older versions:
-   **HACS → Integrations**.
-2. Three-dot menu → **Custom repositories**.
-3. Add `https://github.com/Tuncay-Ayhan/czeview-ha`, category **Integration**.
-4. Install **CZEview** and restart Home Assistant.
+1. Home Assistant 2026.11 or newer: open **Settings → Marketplace**. Older
+   versions: open **HACS → Integrations**.
+2. Search for **CZEview**.
+3. Install it and restart Home Assistant.
+
+Requires Home Assistant 2024.11 or newer.
+
+### HACS custom repository (fallback)
+
+If CZEview does not show up in the search yet (for example right after a
+release), add it by hand:
+
+1. Open HACS (or the Marketplace) → three-dot menu → **Custom repositories**.
+2. Add `https://github.com/Tuncay-Ayhan/czeview-ha`, category **Integration**.
+3. Install **CZEview** and restart Home Assistant.
 
 ### Manual
 
@@ -76,6 +93,13 @@ Copy [`custom_components/czeview`](custom_components/czeview) to
 > CZEview account, share your camera(s) with it from the main account, accept
 > the invitation, and use that second account in Home Assistant. Your phone
 > keeps working with your main account.
+
+Open a camera's **Configure** to set its stream video password (only needed
+when end-to-end encryption is on) and the status poll interval (15 to 3600
+seconds, default 300).
+
+If CZEview rejects your password, for example after you changed it in the app,
+Home Assistant shows a "Reauthenticate" notice. Enter the new password there.
 
 For per-camera options and troubleshooting, see the documentation of the
 original project, which applies here as well (the domain is `czeview` instead
